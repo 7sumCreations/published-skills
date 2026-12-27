@@ -3,7 +3,7 @@ name: token-economics
 description: Find out where someone's own AI coding sessions (Claude Code first, OpenCode and Codex too) spend their tokens, work out which savings are worth it with their real numbers, then build the fixes that fit their computer, terminal app and plan. Use it whenever the user wants to save tokens, spend less, stop hitting usage or plan limits, or pastes Claude Code's usage advice ("94% of your usage came from long sessions"). Also for questions about prompt cache expiry, keeping an idle chat warm (drip feed, keep-warm), when to compact, when to start a new chat, which model sub-agents should use, or why a new chat starts so big. Works on macOS, Linux and Windows, in any terminal. Not for billing inside an app that calls paid APIs.
 license: GPL-3.0-only
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   author: 7sumcreations LLC
 ---
 
@@ -30,6 +30,7 @@ Find out what you can yourself, then ask only what is left, in one go:
 - **Terminal:** tmux, a terminal app with its own command line (Herdr, cmux, kitty, WezTerm, iTerm2…), an editor, the desktop app, or plain. This decides how a keep-warm timer can reach a chat.
 - **How they work:** how many chats at once, how long they leave them, whether they come back the same day, and what they refuse to lose. Some people want every detail kept; for them, compacting early is not a saving.
 
+- **Sub-agents:** do they use them, and for what? Someone who does everything in one chat may have their biggest saving here (`references/ways-to-save.md` §4).
 - **What is already there:** a keep-warm timer, hooks (names only, from the settings file if you may read it), the project's rules on handing over and sub-agent models, and since when. Don't build a second one, and remember that older chats in the numbers ran without it.
 
 If they pasted usage advice, note each line and its percentage. The percentages overlap, so they don't add up to 100. "Long sessions" there is Claude Code's own label; the nearest number here is the cost of the part above the hand-over size.

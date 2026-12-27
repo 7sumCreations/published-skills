@@ -48,6 +48,22 @@ On a model whose 1-hour write costs 40 times its read (Opus 5.6: $8 and $0.20), 
 
 ## 4. Sub-agents
 
+### If they don't use them yet
+
+Many people do everything in one chat. If the report shows no sub-agents, or almost none, and chats grow past about 150k tokens, this may be their best saving.
+
+**Why it saves:** a sub-agent works in its own small context and hands back a short answer. The files it read, the test output and the wrong turns never enter the main chat, so they are not carried by every later step. A job of 60 steps shows it (Opus 5.6 list prices):
+- in a chat already at 200k tokens, those 200k are read again 60 times: about $2.40, and everything the job read stays in the chat afterwards
+- in a fresh sub-agent that starts at 40k: about $0.50 for the same 60 steps, plus $0.20 to load it, and only its answer stays
+
+What the job itself reads and writes costs about the same either way, on the same model. A cheaper model for the sub-agent saves more.
+
+**Good jobs for one:** searching a big codebase, reading long files or logs, running and checking tests, research, reviewing a change, building one well-described piece. **Keep in the main chat:** quick lookups, small edits, and work that needs the whole conversation; loading the agent would cost more than it saves.
+
+**How to start:** no setup is needed. Say "use a sub-agent to find where X is handled, and report only the files and lines". For a job that comes back often, `/agents` or a file in `.claude/agents/` holds its instructions, tools and model. Always say what to hand back and how long it should be, because a long report fills the main chat again. A large sub-agent total in the report is not a fault by itself: it is work the main chat did not have to carry.
+
+### If they use them
+
 **Numbers:** the sub-agent total against the main chats, "carrying the part above 200k" for sub-agents, and the lines per agent (model, average size, pauses over 5 minutes). In a project that builds with agents this is often most of the money.
 
 - **Size.** A sub-agent at 200k+ costs as much per step as a long chat. Give each one a smaller piece that ends in something finished (one slice, one file group), name the files to read, and start a new one for the next piece. The report shows how each kind starts and grows.
