@@ -48,6 +48,6 @@ python3 scripts/test_measure.py
 
 ## Licence
 
-Copyright (C) 2026 7Sum Creations. GNU General Public License, version 3 only. See [LICENSE](LICENSE).
+Copyright (C) 2026 7sumcreations LLC. GNU General Public License, version 3 only. See [LICENSE](LICENSE).
 
 Independent work, not made or endorsed by Anthropic.

@@ -1,6 +1,6 @@
 # Published skills
 
-Skills for AI coding agents, made by 7Sum Creations. Each folder is one complete skill with its own README.
+Skills for AI coding agents, made by 7sumcreations LLC. Each folder is one complete skill with its own README.
 
 | Skill | What it does |
 |---|---|

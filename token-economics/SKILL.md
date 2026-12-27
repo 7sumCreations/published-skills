@@ -4,7 +4,7 @@ description: Find out where someone's own AI coding sessions (Claude Code first,
 license: GPL-3.0-only
 metadata:
   version: 1.0.0
-  author: 7Sum Creations
+  author: 7sumcreations LLC
 ---
 
 # Token economics

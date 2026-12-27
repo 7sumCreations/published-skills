@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2026 7Sum Creations
+# Copyright (C) 2026 7sumcreations LLC
 # SPDX-License-Identifier: GPL-3.0-only
 """measure.py: where do this computer's Claude Code sessions spend their tokens? Read-only.
 

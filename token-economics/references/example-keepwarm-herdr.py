@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2026 7Sum Creations
+# Copyright (C) 2026 7sumcreations LLC
 # SPDX-License-Identifier: GPL-3.0-only
 """EXAMPLE, not a tool to run as is: a working keep-warm timer for one setup (macOS, the Herdr terminal
 app, Claude Code on the 1-hour cache), copied 2026-12-27. `hc` is that terminal's command. For another

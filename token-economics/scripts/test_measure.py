@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2026 7Sum Creations
+# Copyright (C) 2026 7sumcreations LLC
 # SPDX-License-Identifier: GPL-3.0-only
 """Tests for measure.py, on made-up transcripts. Run: python3 test_measure.py"""
 import importlib.util
