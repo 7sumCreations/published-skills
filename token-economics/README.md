@@ -38,7 +38,7 @@ The script reads the session files Claude Code already keeps on your computer: t
 - Tested on macOS. The script is written for Linux and Windows too, but has not been run there yet.
 - `references/example-keepwarm-herdr.py` is a working keep-warm timer for one terminal app (Herdr, on macOS). It is an example for your agent to adapt, not something to run as it is.
 - The `/loop` and tmux ways of keeping a chat warm come from the documentation and have not been tested.
-- OpenCode is covered by advice only; the script does not read its records.
+- OpenCode and Codex are covered by advice from their documentation only; the script does not read their records.
 
 ## Tests
 

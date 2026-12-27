@@ -34,7 +34,7 @@ Each one is there because breaking it costs money or does harm.
 2. **Send only if the input box is empty.** Otherwise you send the user's half-written message. If you can't tell, don't send.
 3. **Never pay for a cold cache.** If the last reply is older than about 58 minutes, do nothing until the user returns. After each message, check that most of the prompt came from the cache; if not, stop for good.
 4. **Skip small chats** (under about 100k tokens): a rebuild is cheap.
-5. **Skip the 5-minute cache.** A chat over its plan limit falls back to it.
+5. **Skip the 5-minute cache.** A chat over its plan limit falls back to it, unless `promptCacheTtl` says otherwise.
 6. **Have a limit**, from the measured table (8 to 9 messages, about 8 hours, in the source job), counted again from zero when the user returns. Let an untouched chat go after a few days.
 7. **Sleep between checks.** One look every 50 minutes, no polling. Keep only a small state file with no chat text, and remove it at the end.
 8. **The message must be harmless:** say it is automatic, that nothing is approved, use no tools, continue no work, reply "ok".

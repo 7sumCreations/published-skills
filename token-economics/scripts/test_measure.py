@@ -103,7 +103,16 @@ class Measure(unittest.TestCase):
                     reply("s2", 9, w5=1_000_000, model="claude-sonnet-5-6")], agent="builder")
         out = self.numbers()
         self.assertEqual(out["by_agent"][0]["who"], "sub-agent: builder")
-        self.assertEqual(out["sub_agent_gaps_over_5_min"], {"count": 1, "usd": 2.5, "most_savable_usd": 2.4})
+        self.assertEqual(out["sub_agent_gaps"], {"count": 1, "usd": 2.5, "most_savable_usd": 2.4})
+        self.assertEqual(out["by_agent"][0]["median_per_run"], {"start": 1_000_000, "peak": 1_000_000, "steps": 2})
+        # 5 + 0 now; on the 1-hour cache 4 to write once and 0.10 to read: 0.90 less.
+        self.assertEqual(out["sub_agents_on_1h_cache_net_usd"], 0.9)
+
+    def test_one_hour_cache_costs_more_without_pauses(self):
+        self.write("a", [reply("m1", 0, w1=1000)])
+        self.write(os.path.join("a", "subagents", "agent-1"),
+                   [reply("s1", 0, w5=1_000_000), reply("s2", 1, read=1_000_000)], agent="builder")
+        self.assertEqual(self.numbers()["sub_agents_on_1h_cache_net_usd"], -3.0)
 
     def test_part_above_the_hand_over_size(self):
         # 400k read at 0.20: half of it is above 200k. Output is not counted.

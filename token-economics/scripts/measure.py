@@ -173,8 +173,23 @@ def cold_returns(sessions, prices, ttl):
     return gaps, usd, savable
 
 
+def one_hour_cache_net(sessions, prices):
+    """What a 1-hour cache would save (or cost, if negative) for sessions now on the 5-minute one."""
+    net = 0.0
+    for reqs in sessions:
+        for i, now in enumerate(reqs):
+            price = price_for(now, prices)
+            if not price:
+                continue
+            net -= now["write_5m"] * (price["write_1h"] - price["write_5m"]) / 1e6
+            gap = (now["at"] - reqs[i - 1]["at"]) / 60 if i else 0
+            if 5 < gap <= 60 and not now["compacted"]:
+                net += min(now["write_5m"], reqs[i - 1]["size"]) * (price["write_1h"] - price["read"]) / 1e6
+    return net
+
+
 def always_loaded(project):
-    """Instruction files that load into every chat, in bytes (about 4 bytes to a token)."""
+    """Instruction files that load into every chat, in bytes (about 2.5 bytes to a token on recent models)."""
     seen = {}
     todo = [os.path.join(CONFIG, "CLAUDE.md"), os.path.join(project, "CLAUDE.md"),
             os.path.join(project, ".claude", "CLAUDE.md")]
@@ -207,7 +222,7 @@ def main():
     groups, unpriced, mains, subs, compactions, waits, seen = {}, {}, [], [], [], [], set()
     writes = {"write_5m": 0, "write_1h": 0}
     totals = {who: dict.fromkeys(KINDS + ("usd", "above_big"), 0.0) for who in ("main_chats", "sub_agents")}
-    places = {}
+    places, shapes = {}, {}
     root = os.path.join(CONFIG, "projects")
     for path in sorted(files, key=os.path.getmtime):
         reqs, comp, wait, folder = read_session(path, seen, since)
@@ -248,6 +263,10 @@ def main():
                     total[k] += r[k] * price[k] / 1e6
             else:
                 unpriced[r["model"]] = unpriced.get(r["model"], 0) + 1
+        shape = shapes.setdefault((who, reqs[-1]["model"]), {"start": [], "peak": [], "steps": []})
+        shape["start"] += [reqs[0]["size"]] if reqs[0]["first"] else []
+        shape["peak"].append(max(r["size"] for r in reqs))
+        shape["steps"].append(len(reqs))
     if not mains:
         print(f"No sessions with token counts from the last {args.days} days here. Try --all, --days 90 or --project DIR.",
               file=sys.stderr)
@@ -258,8 +277,10 @@ def main():
     starts = [r[0]["size"] for r in mains if r[0]["first"]] or [r[0]["size"] for r in mains]
     ranked = sorted(groups.items(), key=lambda x: -x[1]["usd"])
     where = sorted(places.items(), key=lambda x: -x[1]["usd"])
+    sub_ttl = 60 if totals["sub_agents"]["write_1h"] > totals["sub_agents"]["write_5m"] else 5
+    middle = {key: {n: int(median(v)) if v else None for n, v in shape.items()} for key, shape in shapes.items()}
     gaps, reload_usd, reload_savable = cold_returns(mains, prices, ttl)
-    sub_gaps, sub_usd, sub_savable = cold_returns(subs, prices, 5)
+    sub_gaps, sub_usd, sub_savable = cold_returns(subs, prices, sub_ttl)
     out = {
         "scope": "all projects" if args.all else os.path.abspath(args.project), "days": args.days,
         "prices_checked": prices["checked"], "sessions": len(mains), "total_usd": round(total, 2),
@@ -271,14 +292,16 @@ def main():
         "returns_after_cache_expired": {"count": len(gaps), "usd": round(reload_usd, 2), "most_savable_usd": round(reload_savable, 2),
             "share_of_main_chat": round(reload_usd / main_usd, 3) if main_usd else None,
             "back_within_hours": {str(c): sum(g <= c * 60 for g in gaps) for c in CAPS}},
-        "sub_agent_gaps_over_5_min": {"count": len(sub_gaps), "usd": round(sub_usd, 2),
+        "sub_agent_cache_lifetime_minutes": sub_ttl,
+        "sub_agents_on_1h_cache_net_usd": round(one_hour_cache_net(subs, prices), 2),
+        "sub_agent_gaps": {"count": len(sub_gaps), "usd": round(sub_usd, 2),
                                       "most_savable_usd": round(sub_savable, 2)},
         "keepwarm": keepwarm_table(mains, prices, args.every, ttl) if ttl == 60 else [],
         "compactions": {"count": len(compactions),
             "before_median": int(median(c["before"] for c in compactions)) if compactions else None,
             "after_median": int(median(c["after"] for c in compactions)) if compactions else None},
         "questions": {"answered": len(waits), "waited_over_50_min": sum(w > 50 for w in waits)},
-        "by_agent": [{"who": k[0], "model": k[1], "requests": g["requests"], "avg_tokens": g["size"] // g["requests"],
+        "by_agent": [{"who": k[0], "model": k[1], "requests": g["requests"], "avg_tokens": g["size"] // g["requests"], "median_per_run": middle.get(k),
                       "usd": round(g["usd"], 2), "share": round(g["usd"] / total, 3) if total else None,
                       "usd_split": {n: round(g["usd_" + n], 2) for n in KINDS}}
                      for k, g in ranked[:15]],
@@ -307,9 +330,12 @@ def main():
     for k in out["keepwarm"]:
         print(f"  keep warm {k['hours']:>2} h ({k['messages']} messages): net ${k['net_if_finished_chats_are_closed']} "
               f"if finished chats are closed, ${k['net_if_every_chat_is_left_open']} if every chat is left open")
-    g = out["sub_agent_gaps_over_5_min"]
-    print(f"Sub-agents that paused over 5 minutes and rewrote their cache: {g['count']} times, ${g['usd']}, "
+    g = out["sub_agent_gaps"]
+    print(f"Sub-agents that paused over {sub_ttl} minutes and rewrote their cache: {g['count']} times, ${g['usd']}, "
           f"at most ${g['most_savable_usd']} of it savable")
+    if sub_ttl == 5 and subs:
+        net = out["sub_agents_on_1h_cache_net_usd"]
+        print(f"  a 1-hour cache for sub-agents would have {'saved' if net > 0 else 'cost'} about ${abs(net)}{'' if net > 0 else ' more'}")
     c = out["compactions"]
     if c["count"]:
         print(f"Compactions: {c['count']}, from about {c['before_median'] // 1000}k to {c['after_median'] // 1000}k tokens")
@@ -321,6 +347,9 @@ def main():
         print(f"  ${a['usd']:>8} {(a['share'] or 0):>4.0%}  {a['who']} | {a['model']} | {a['requests']} requests, avg "
               f"{a['avg_tokens'] // 1000}k | re-reading ${s['read']}, cache writes ${round(s['write_1h'] + s['write_5m'], 2)}, "
               f"output ${s['output']}")
+        shape = a["median_per_run"]
+        if shape and shape["start"]:
+            print(f"                  one run: starts at {shape['start'] // 1000}k, grows to {shape['peak'] // 1000}k in {shape['steps']} steps")
     if out["other_agents_usd"]:
         print(f"  ${out['other_agents_usd']:>8}       everything smaller")
     if args.all:
@@ -333,7 +362,7 @@ def main():
     if unpriced:
         print("No price in prices.json, counted as $0: " + ", ".join(f"{m} ({n} requests)" for m, n in unpriced.items()))
     for path, size in out["always_loaded_bytes"].items():
-        print(f"  loads into every chat: {path} about {size // 4000}k tokens")
+        print(f"  loads into every chat: {path} about {size // 2500}k tokens")
     return 0
 
 

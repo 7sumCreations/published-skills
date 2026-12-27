@@ -1,9 +1,9 @@
 ---
 name: token-economics
-description: Find out where someone's own AI coding sessions (Claude Code first, OpenCode too) spend their tokens, work out which savings are worth it with their real numbers, then build the fixes that fit their computer, terminal app and plan. Use it whenever the user wants to save tokens, spend less, stop hitting usage or plan limits, or pastes Claude Code's usage advice ("94% of your usage came from long sessions"). Also for questions about prompt cache expiry, keeping an idle chat warm (drip feed, keep-warm), when to compact, when to start a new chat, which model sub-agents should use, or why a new chat starts so big. Works on macOS, Linux and Windows, in any terminal. Not for billing inside an app that calls paid APIs.
+description: Find out where someone's own AI coding sessions (Claude Code first, OpenCode and Codex too) spend their tokens, work out which savings are worth it with their real numbers, then build the fixes that fit their computer, terminal app and plan. Use it whenever the user wants to save tokens, spend less, stop hitting usage or plan limits, or pastes Claude Code's usage advice ("94% of your usage came from long sessions"). Also for questions about prompt cache expiry, keeping an idle chat warm (drip feed, keep-warm), when to compact, when to start a new chat, which model sub-agents should use, or why a new chat starts so big. Works on macOS, Linux and Windows, in any terminal. Not for billing inside an app that calls paid APIs.
 license: GPL-3.0-only
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: 7sumcreations LLC
 ---
 
@@ -47,9 +47,16 @@ After `--all`, run it with `--project DIR` for the one or two biggest: only that
 
 First check `scripts/prices.json`: if its date is over a month old or a model shows as unpriced, look up the current prices at its `source` and update it. Dollars are list prices, useful for comparing. For a subscriber they are not the bill, and how each kind of token counts against plan limits may not be published, so don't promise "X% more usage".
 
-Also ask the user to run `/usage` (who is spending) and `/context` (what fills a new chat) and to paste the result. You can't run these yourself; without them, go on and say they are missing.
+Then get Claude Code's own view. Both commands work from the shell and call no model (0 tokens, seen on version 2.1.358; not in the docs, so ask the user to paste them if they fail):
 
-OpenCode keeps its own records, which this script does not read. Use `opencode stats --cost --models` if this version has it (it only shows figures; `--help` lists the rest), and read the settings that matter from its docs.
+```bash
+claude -p "/usage" --no-session-persistence      # plan limits left, what drives usage in the last day and week
+claude -p "/context" --no-session-persistence    # what fills a new chat: tools, instruction files, skills, agents
+```
+
+Run them from the project folder. They start and end a small session, so session hooks run: if a keep-warm timer is tied to this terminal, take its tab variable out of the environment first, or the end hook may stop this chat's timer. If the plan is nearly used up, say so before starting anything big. `/context` counts tokens properly; the script's sizes for instruction files are rough.
+
+OpenCode keeps its own records, which this script does not read. Use `opencode stats --cost --models` if this version has it (it only shows figures; `--help` lists the rest), and read the settings that matter from its docs. **Codex:** read `references/codex.md`.
 
 ## 3. Decide with their numbers
 
