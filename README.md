@@ -5,6 +5,7 @@ Skills for AI coding agents, made by 7sumcreations LLC. Each folder is one compl
 | Skill | What it does |
 |---|---|
 | [`token-economics`](token-economics/) | Finds where your own Claude Code sessions spend their tokens, and builds the savings that fit your computer |
+| [`embed-skills`](embed-skills/) | Puts skills inside other skills, keeps every copy up to date, and lists which skill is embedded where |
 
 ## Install
 
